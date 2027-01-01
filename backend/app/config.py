@@ -53,5 +53,5 @@ CLOUDFLARE_EMBED_MODEL = os.getenv(
 ).strip()
 CLOUDFLARE_LLM_MODEL = os.getenv(
     "CLOUDFLARE_LLM_MODEL",
-    "@cf/meta/llama-3.2-3b-instruct",
+    "@cf/google/gemma-4-26b-a4b-it",
 ).strip()
