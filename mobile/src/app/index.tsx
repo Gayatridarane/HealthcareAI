@@ -37,7 +37,7 @@ export default function LoginScreen() {
       setLoading(true);
 
       const response = await api.post("/auth/login", {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password: password,
         role: role.toLowerCase(),
       });
@@ -188,15 +188,29 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           {/* REGISTER LINK */}
-          {role === "patient" ? (
-            <View style={styles.registerContainer}>
-              <Text style={styles.registerText}>Don't have an account?{" "}</Text>
-              <TouchableOpacity onPress={() => router.push("/register")}>
-                <Text style={styles.registerLink}>Register</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <Text style={styles.registerText}>Doctor accounts are provisioned by your administrator.</Text>
+          <View style={styles.registerContainer}>
+            <Text style={styles.registerText}>
+              New User?{" "}
+            </Text>
+
+            <TouchableOpacity
+              onPress={() =>
+                router.push(
+                  role === "Patient" ? "/register" : "/doctor-register"
+                )
+              }
+            >
+              <Text style={styles.registerLink}>
+                {role === "Patient"
+                  ? "Create Patient Account"
+                  : "Register as Doctor"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {role === "Doctor" && (
+            <Text style={styles.pendingNote}>
+              Doctor accounts require administrator verification before login.
+            </Text>
           )}
         </View>
 
@@ -367,6 +381,14 @@ const styles = StyleSheet.create({
     color: "#6256D9",
     fontSize: 13,
     fontWeight: "bold",
+  },
+
+  pendingNote: {
+    textAlign: "center",
+    color: "#77778A",
+    fontSize: 11,
+    marginTop: 8,
+    lineHeight: 16,
   },
 
   footer: {

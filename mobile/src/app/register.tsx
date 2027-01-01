@@ -40,6 +40,14 @@ export default function RegisterScreen() {
       return;
     }
 
+    if (password.length < 8) {
+      Alert.alert(
+        "Weak Password",
+        "Password must be at least 8 characters long."
+      );
+      return;
+    }
+
     if (password !== confirmPassword) {
       Alert.alert("Password Error", "Passwords do not match.");
       return;
@@ -224,7 +232,7 @@ export default function RegisterScreen() {
         />
 
         <TouchableOpacity
-          style={styles.registerButton}
+          style={[styles.registerButton, loading && styles.disabledButton]}
           onPress={handleRegister}
           disabled={loading}
         >
@@ -232,10 +240,19 @@ export default function RegisterScreen() {
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.registerButtonText}>
-              Create Account
+              Register
             </Text>
           )}
         </TouchableOpacity>
+
+        <View style={styles.loginRow}>
+          <Text style={styles.loginText}>
+            Are you a doctor?{" "}
+          </Text>
+          <TouchableOpacity onPress={() => router.replace("/doctor-register")}>
+            <Text style={styles.loginLink}>Register as Doctor</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.loginRow}>
           <Text style={styles.loginText}>
@@ -322,6 +339,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     marginTop: 28,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   registerButtonText: {
     color: "#FFFFFF",

@@ -149,12 +149,21 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
 
-          {role === "patient" ? (
-            <TouchableOpacity onPress={() => router.push("/register")}>
-              <Text style={styles.registerText}>Don't have an account? Register</Text>
-            </TouchableOpacity>
-          ) : (
-            <Text style={styles.registerText}>Doctor accounts are provisioned by your administrator.</Text>
+          <TouchableOpacity
+            onPress={() =>
+              router.push(role === "patient" ? "/register" : "/doctor-register")
+            }
+          >
+            <Text style={styles.registerText}>
+              {role === "patient"
+                ? "New User? Create Patient Account"
+                : "New Doctor? Register Account"}
+            </Text>
+          </TouchableOpacity>
+          {role === "doctor" && (
+            <Text style={styles.pendingNote}>
+              Doctor accounts require administrator verification before login.
+            </Text>
           )}
         </View>
       </ScrollView>
@@ -221,5 +230,11 @@ const styles = StyleSheet.create({
     color: "#6256D9",
     marginTop: 20,
     fontWeight: "600",
+  },
+  pendingNote: {
+    textAlign: "center",
+    color: "#77778A",
+    fontSize: 12,
+    marginTop: 8,
   },
 });

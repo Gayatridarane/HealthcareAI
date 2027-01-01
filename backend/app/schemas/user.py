@@ -22,9 +22,36 @@ class UserRegister(BaseModel):
     @field_validator("phone")
     @classmethod
     def validate_phone(cls, value):
+        value = value.strip()
         if not value.isdigit():
             raise ValueError("Phone must contain digits only")
         return value
+
+
+class DoctorRegister(BaseModel):
+    full_name: str = Field(min_length=2, max_length=150)
+    email: EmailStr
+    phone: str = Field(min_length=10, max_length=15)
+    specialization: str = Field(min_length=2, max_length=150)
+    qualification: str = Field(min_length=2, max_length=200)
+    medical_registration_number: str = Field(min_length=3, max_length=100)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value):
+        value = value.strip()
+        if not value.isdigit():
+            raise ValueError("Phone must contain digits only")
+        return value
+
+    @field_validator("full_name", "specialization", "qualification", "medical_registration_number")
+    @classmethod
+    def validate_non_blank(cls, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank")
+        return cleaned
 
 
 class LoginRequest(BaseModel):
@@ -55,6 +82,15 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class DoctorRegisterResponse(BaseModel):
+    message: str
+    verification_status: str
+    user: UserResponse
+    specialization: str
+    qualification: str
+    medical_registration_number: str
 
 
 class LoginResponse(BaseModel):

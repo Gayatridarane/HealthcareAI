@@ -18,6 +18,7 @@ from app.models import (
     DocumentPage,
     DocumentChunk,
     DoctorPatientConsent,
+    DoctorProfile,
 )
 
 from app.routes.documents import router as documents_router
