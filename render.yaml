@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: healthcare-ai-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: healthcare_ai
+      - key: DB_SSL_REQUIRED
+        value: "true"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_ENDPOINT_URL
+        value: https://s3.us-east-005.backblazeb2.com
+      - key: S3_BUCKET
+        value: healthcare-ai-documents-2027
+      - key: S3_REGION
+        value: us-east-005
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: cloudflare
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_EMBED_MODEL
+        value: "@cf/baai/bge-base-en-v1.5"
+      - key: CLOUDFLARE_LLM_MODEL
+        value: "@cf/meta/llama-3.2-3b-instruct"
+      - key: CORS_ORIGINS
+        value: ""

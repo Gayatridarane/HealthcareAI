@@ -1,0 +1,65 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+
+# Uploaded medical documents and generated data
+uploads/
+backend/uploads/
+
+# Database dumps, local backups, and release artifacts
+backups/
+*.sql
+*.dump
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+release/
+*.apk
+*.aab
+
+# Python virtual environments
+venv/
+.venv/
+env/
+backend/venv/
+onnx_test_venv/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node.js dependencies
+node_modules/
+backend/node_modules/
+mobile/node_modules/
+
+# Expo / frontend build artifacts
+.expo/
+dist/
+web-build/
+
+# Logs and temporary files
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
