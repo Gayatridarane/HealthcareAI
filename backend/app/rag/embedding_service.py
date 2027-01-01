@@ -2,12 +2,14 @@ import requests
 
 from app.adapters.ai_providers import (
     generate_embedding_raw,
+    get_active_embedding_identity,
     get_active_embedding_model_name,
 )
 from app.config import OLLAMA_BASE_URL
 
 OLLAMA_URL = f"{OLLAMA_BASE_URL}/api/embeddings"
 MODEL_NAME = get_active_embedding_model_name()
+EMBEDDING_IDENTITY = get_active_embedding_identity()
 
 
 def generate_embedding(text: str) -> list[float]:

@@ -22,6 +22,7 @@ from app.config import (
     CLOUDFLARE_ACCOUNT_ID,
     CLOUDFLARE_API_TOKEN,
     CLOUDFLARE_EMBED_MODEL,
+    CLOUDFLARE_EMBED_POOLING,
     CLOUDFLARE_LLM_MODEL,
     OLLAMA_BASE_URL,
     OLLAMA_EMBED_MODEL,
@@ -65,6 +66,14 @@ def get_active_embedding_model_name() -> str:
     if provider == "cloudflare":
         return CLOUDFLARE_EMBED_MODEL
     return OLLAMA_EMBED_MODEL
+
+
+def get_active_embedding_identity() -> str:
+    """Identify the complete vector space, including BGE pooling mode."""
+    provider = get_ai_provider_name()
+    if provider == "cloudflare":
+        return f"cloudflare:{CLOUDFLARE_EMBED_MODEL}:pooling={CLOUDFLARE_EMBED_POOLING}"
+    return f"ollama:{OLLAMA_EMBED_MODEL}"
 
 
 def get_active_llm_model_name() -> str:
@@ -124,7 +133,7 @@ def _generate_embedding_cloudflare(
     target_model = model or CLOUDFLARE_EMBED_MODEL
     payload: dict = {"text": [text]}
     if "bge-" in target_model.lower():
-        payload["pooling"] = "cls"
+        payload["pooling"] = CLOUDFLARE_EMBED_POOLING
 
     response = requests.post(
         _cloudflare_endpoint(target_model),

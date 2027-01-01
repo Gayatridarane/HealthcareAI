@@ -1,6 +1,7 @@
 from types import SimpleNamespace as S
 from unittest.mock import patch
 
+from app.rag.embedding_service import EMBEDDING_IDENTITY
 from app.rag.retrieval_service import search_medical_chunks
 
 embedding = [1.0] + [0.0] * 767
@@ -10,7 +11,8 @@ chunk = S(
     document_id=20,
     page_id=30,
     chunk_text="Patient prescribed Metformin 500mg daily.",
-    embedding=embedding
+    embedding=embedding,
+    embedding_model=EMBEDDING_IDENTITY,
 )
 
 page = S(id=30, page_number=1)
@@ -118,12 +120,12 @@ expanded_vector = [0.0, 1.0] + [0.0] * 766
 original_low_vector = [0.4, 0.0, (1 - 0.4**2) ** 0.5] + [0.0] * 765
 expanded_records = [
     (
-        S(id=201, document_id=31, page_id=41, chunk_text="Aarav clinic registration details.", embedding=original_low_vector),
+        S(id=201, document_id=31, page_id=41, chunk_text="Aarav clinic registration details.", embedding=original_low_vector, embedding_model=EMBEDDING_IDENTITY),
         S(id=41, page_number=1),
         S(id=31, patient_id=7, original_filename="patient_report.pdf"),
     ),
     (
-        S(id=202, document_id=31, page_id=42, chunk_text="Reason for visit: reported symptoms and complaints.", embedding=expanded_vector),
+        S(id=202, document_id=31, page_id=42, chunk_text="Reason for visit: reported symptoms and complaints.", embedding=expanded_vector, embedding_model=EMBEDDING_IDENTITY),
         S(id=42, page_number=1),
         S(id=31, patient_id=7, original_filename="patient_report.pdf"),
     ),

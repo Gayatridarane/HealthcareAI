@@ -77,6 +77,21 @@ def _answer_graph_question(
             detail="Medical record search is temporarily unavailable. Please try again shortly.",
         ) from error
     chunks = merge_graph_and_hybrid_chunks(graph_chunks, hybrid_chunks)
+    logger.info(
+        "GraphRAG evidence: graph_matches=%d hybrid_matches=%d merged=%d top_scores=%s",
+        len(graph_chunks),
+        len(hybrid_chunks),
+        len(chunks),
+        [
+            (
+                chunk.get("similarity_score", 0.0),
+                chunk.get("keyword_score", 0.0),
+                chunk.get("graph_score", 0.0),
+                chunk.get("retrieval_method", "unknown"),
+            )
+            for chunk in chunks[:5]
+        ],
+    )
     if not chunks:
         return {
             "question": question,

@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import CORS_ORIGINS
@@ -51,6 +51,21 @@ for _origin in CORS_ORIGINS:
 
 # Create missing database tables
 Base.metadata.create_all(bind=engine)
+
+# create_all creates missing tables but does not add columns to an existing
+# TiDB table. Add the nullable provenance column safely for existing installs;
+# old vectors remain untouched and are treated as unknown until re-embedded.
+if "document_chunks" in inspect(engine).get_table_names():
+    chunk_columns = {
+        column["name"]
+        for column in inspect(engine).get_columns("document_chunks")
+    }
+    if "embedding_model" not in chunk_columns:
+        with engine.begin() as connection:
+            connection.execute(text(
+                "ALTER TABLE document_chunks "
+                "ADD COLUMN embedding_model VARCHAR(255) NULL"
+            ))
 
 
 app = FastAPI(

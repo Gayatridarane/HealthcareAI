@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies.auth import require_patient
 from app.models import User, MedicalDocument, DocumentPage, DocumentChunk
-from app.rag.embedding_service import generate_embedding
+from app.rag.embedding_service import EMBEDDING_IDENTITY, generate_embedding
 from app.services.chunking_service import (
     EXPECTED_EMBEDDING_DIM,
     create_text_chunk_spans,
@@ -28,7 +28,7 @@ def _generate_validated_embedding(chunk_text: str) -> list[float]:
 
     if not is_valid_embedding(embedding, EXPECTED_EMBEDDING_DIM):
         raise ValueError(
-            "Invalid embedding dimensions returned by Ollama."
+            "Invalid embedding dimensions returned by the configured AI provider."
         )
 
     return embedding
@@ -129,7 +129,9 @@ def chunk_document(
             # Fast path: if every existing chunk on this page already has a valid
             # embedding, leave the page untouched (no deletes, no duplicates, no API calls).
             if page_existing and all(
-                is_valid_embedding(chunk.embedding) for chunk in page_existing
+                is_valid_embedding(chunk.embedding)
+                and chunk.embedding_model == EMBEDDING_IDENTITY
+                for chunk in page_existing
             ):
                 preserved_chunks += len(page_existing)
                 total_chunks += len(page_existing)
@@ -147,7 +149,10 @@ def chunk_document(
             # Pass 1: preserve every valid existing chunk and mark its page coverage.
             for chunk in page_existing:
                 key = normalize_chunk_text(chunk.chunk_text)
-                if is_valid_embedding(chunk.embedding):
+                if (
+                    is_valid_embedding(chunk.embedding)
+                    and chunk.embedding_model == EMBEDDING_IDENTITY
+                ):
                     valid_by_text[key].append(chunk)
                     preserved_valid_ids.add(chunk.id)
                     span = _best_uncovered_span(page_norm, covered, key)
@@ -179,6 +184,7 @@ def chunk_document(
                 if unembedded_by_text.get(key):
                     existing_chunk = unembedded_by_text[key].pop(0)
                     existing_chunk.embedding = _generate_validated_embedding(chunk_text)
+                    existing_chunk.embedding_model = EMBEDDING_IDENTITY
                     reused_unembedded_ids.add(existing_chunk.id)
                     newly_embedded_chunks += 1
                     total_chunks += 1
@@ -200,6 +206,7 @@ def chunk_document(
                 span = _best_uncovered_span(page_norm, covered, key)
                 if span and _uncovered_ratio(covered, span) >= MIN_UNCOVERED_RATIO:
                     chunk.embedding = _generate_validated_embedding(chunk.chunk_text)
+                    chunk.embedding_model = EMBEDDING_IDENTITY
                     reused_unembedded_ids.add(chunk.id)
                     newly_embedded_chunks += 1
                     total_chunks += 1
@@ -222,6 +229,7 @@ def chunk_document(
                         chunk_index=assigned_index,
                         chunk_text=chunk_text,
                         embedding=embedding,
+                        embedding_model=EMBEDDING_IDENTITY,
                     )
                 )
                 newly_created_chunks += 1

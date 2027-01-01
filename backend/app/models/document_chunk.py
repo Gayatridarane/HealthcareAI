@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Text, DateTime, ForeignKey, JSON
+from sqlalchemy import Column, Integer, Text, DateTime, ForeignKey, JSON, String
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -34,3 +34,7 @@ class DocumentChunk(Base):
     )
 
     embedding = Column(JSON, nullable=True)
+
+    # Null identifies legacy vectors whose provider/model cannot be proven.
+    # Such vectors must never be compared semantically to a current query vector.
+    embedding_model = Column(String(255), nullable=True, index=True)

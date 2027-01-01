@@ -8,7 +8,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models import MedicalDocument, DocumentPage, DocumentChunk
-from app.rag.embedding_service import generate_embedding
+from app.rag.embedding_service import EMBEDDING_IDENTITY, generate_embedding
 from app.rag.llm_service import expand_search_query
 from app.services.chunking_service import (
     is_valid_embedding,
@@ -245,8 +245,12 @@ def search_medical_chunks(
 
     valid_embedding_count = sum(
         1 for chunk, _page, _document in records
-        if is_valid_embedding(chunk.embedding)
+        if (
+            is_valid_embedding(chunk.embedding)
+            and getattr(chunk, "embedding_model", None) == EMBEDDING_IDENTITY
+        )
     )
+    incompatible_embedding_count = len(records) - valid_embedding_count
 
     def retrieve_variant(query_text: str) -> dict[int, dict]:
         question_embedding = generate_embedding(query_text)
@@ -258,10 +262,17 @@ def search_medical_chunks(
         variant_results: dict[int, dict] = {}
 
         for chunk, page, document in records:
-            if not is_valid_embedding(chunk.embedding, len(question_embedding)):
-                continue
-
-            similarity = cosine_similarity(question_embedding, chunk.embedding)
+            compatible_embedding = (
+                is_valid_embedding(chunk.embedding, len(question_embedding))
+                and getattr(chunk, "embedding_model", None) == EMBEDDING_IDENTITY
+            )
+            # Unknown/other vector spaces are never compared. Their text can
+            # still be selected by the patient-local lexical retrieval path.
+            similarity = (
+                cosine_similarity(question_embedding, chunk.embedding)
+                if compatible_embedding
+                else 0.0
+            )
             similarity = max(-1.0, min(1.0, similarity))
             keyword_score = keyword_scores.get(chunk.id, 0.0)
             hybrid_score = (
@@ -279,7 +290,9 @@ def search_medical_chunks(
             if semantic_match and keyword_score > 0:
                 retrieval_method = "hybrid"
             elif keyword_match and not semantic_match:
-                retrieval_method = "keyword"
+                retrieval_method = (
+                    "keyword" if compatible_embedding else "keyword_legacy_embedding"
+                )
             else:
                 retrieval_method = "semantic"
 
@@ -335,10 +348,13 @@ def search_medical_chunks(
     unique_results = remove_duplicate_chunks(results)
     selected = unique_results[:top_k]
     logger.info(
-        "Hybrid retrieval: patient_chunks=%d valid_embeddings=%d original_matches=%d best_score=%.3f rewritten_matches=%d deduplicated=%d returned=%d thresholds=(similarity:%.2f,hybrid:%.2f,keyword:%.2f)",
-        len(records), valid_embedding_count, original_match_count, best_original_score,
+        "Hybrid retrieval: patient_chunks=%d compatible_embeddings=%d incompatible_or_unknown_embeddings=%d original_matches=%d best_score=%.3f rewritten_matches=%d deduplicated=%d returned=%d top_scores=%s thresholds=(similarity:%.2f,hybrid:%.2f,keyword:%.2f) embedding_identity=%s",
+        len(records), valid_embedding_count, incompatible_embedding_count,
+        original_match_count, best_original_score,
         expanded_match_count, len(unique_results), len(selected),
+        [(item["similarity_score"], item["keyword_score"], item["retrieval_method"]) for item in selected[:5]],
         MIN_SIMILARITY_SCORE, MIN_HYBRID_SCORE, KEYWORD_ONLY_MIN_COVERAGE,
+        EMBEDDING_IDENTITY,
     )
     return selected
 

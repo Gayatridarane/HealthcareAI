@@ -1,3 +1,4 @@
+import logging
 import tempfile
 from pathlib import Path
 
@@ -8,7 +9,11 @@ from app.adapters.storage import get_storage_adapter, is_s3_storage_enabled
 from app.database import get_db
 from app.dependencies.auth import require_patient
 from app.models import DocumentChunk, DocumentPage, MedicalDocument, User
-from app.rag.embedding_service import MODEL_NAME as EMBEDDING_MODEL_NAME, generate_embedding
+from app.rag.embedding_service import (
+    EMBEDDING_IDENTITY,
+    MODEL_NAME as EMBEDDING_MODEL_NAME,
+    generate_embedding,
+)
 from app.routes.documents import resolve_document_path
 from app.services.chunking_service import (
     EXPECTED_EMBEDDING_DIM,
@@ -23,6 +28,7 @@ router = APIRouter(
     prefix="/documents",
     tags=["PDF Extraction"]
 )
+logger = logging.getLogger(__name__)
 
 
 # =====================================================
@@ -99,7 +105,10 @@ def extract_document_text(
             .all()
         )
         for existing_chunk, page_number in existing_rows:
-            if is_valid_embedding(existing_chunk.embedding):
+            if (
+                is_valid_embedding(existing_chunk.embedding)
+                and existing_chunk.embedding_model == EMBEDDING_IDENTITY
+            ):
                 key = (page_number, normalize_chunk_text(existing_chunk.chunk_text))
                 existing_embeddings.setdefault(key, list(existing_chunk.embedding))
 
@@ -179,7 +188,8 @@ def extract_document_text(
                     page_id=page_record.id,
                     chunk_index=chunk_index,
                     chunk_text=chunk_text,
-                    embedding=embedding
+                    embedding=embedding,
+                    embedding_model=EMBEDDING_IDENTITY if embedding is not None else None,
                 )
 
                 db.add(chunk_record)
@@ -188,7 +198,7 @@ def extract_document_text(
         if pending_embedding_chunks > 0:
             warnings.append(
                 f"{pending_embedding_chunks} chunk(s) were saved without embeddings. "
-                f"Run POST /documents/{document.id}/chunk once Ollama is available to finish indexing."
+                "Run the document chunk endpoint after the configured AI embedding provider is available to finish indexing."
             )
 
         # Step 6: Set accurate processing status without losing extracted content.
@@ -203,6 +213,16 @@ def extract_document_text(
 
         # Step 7: Commit all data.
         db.commit()
+
+        # Aggregate diagnostics only; no patient, document, filename, or text is logged.
+        logger.info(
+            "Document indexing: pages=%d chunks=%d embedded=%d pending=%d model=%s",
+            extracted_pages,
+            total_chunks,
+            embedded_chunks,
+            pending_embedding_chunks,
+            EMBEDDING_IDENTITY,
+        )
 
         if document.processing_status == "completed":
             message = "PDF extraction, chunking and embedding completed successfully."

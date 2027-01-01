@@ -51,6 +51,10 @@ CLOUDFLARE_EMBED_MODEL = os.getenv(
     "CLOUDFLARE_EMBED_MODEL",
     "@cf/baai/bge-base-en-v1.5",
 ).strip()
+CLOUDFLARE_EMBED_POOLING = os.getenv(
+    "CLOUDFLARE_EMBED_POOLING",
+    "cls",
+).strip().lower()
 CLOUDFLARE_LLM_MODEL = os.getenv(
     "CLOUDFLARE_LLM_MODEL",
     "@cf/google/gemma-4-26b-a4b-it",
