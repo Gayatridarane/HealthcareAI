@@ -4,7 +4,8 @@ import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
 
 const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL?.trim() || "http://192.168.1.100:8000";
+  process.env.EXPO_PUBLIC_API_URL?.trim() ||
+  "https://healthcare-ai-backend-hv3a.onrender.com";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
